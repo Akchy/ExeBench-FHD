@@ -76,3 +76,21 @@ def test_exebench_wrapper_output_file_with_dotted_tmpdir(tmp_path, monkeypatch):
     outputs = [cmd.split()[2] for cmd in commands]
     assert outputs[0] != outputs[1]
     assert all(os.path.dirname(out) == str(tmpdir) for out in outputs)
+
+
+def test_exebench_wrapper_removes_its_executable(tmp_path, monkeypatch):
+    monkeypatch.setattr(eb.tempfile, "tempdir", str(tmp_path))
+    wrapper = eb.Exebench_Wrapper(
+        c_deps="int double_it(int x) { return x * 2; }\n",
+        func_c_signature="int double_it(int x)",
+        cpp_wrapper=_WRAPPER,
+    )
+    assert wrapper({"x": 3}) == {"result": 6}
+    del wrapper
+    with pytest.raises(eb.CompileError):
+        eb.Exebench_Wrapper(
+            c_deps="this is not valid C {{{",
+            func_c_signature="int double_it(int x)",
+            cpp_wrapper=_WRAPPER,
+        )
+    assert list(tmp_path.iterdir()) == []
