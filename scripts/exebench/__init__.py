@@ -123,7 +123,7 @@ class Exebench_Wrapper:
         executable = self._compiled_exe_path
 
         with _get_tmp_path(content=None, suffix='.json') as input_tmp_json_path:
-            output_file = ''.join(input_tmp_json_path.split(".")[:1]) + '-out.json'
+            output_file = os.path.splitext(input_tmp_json_path)[0] + '-out.json'
 
             with open(input_tmp_json_path, 'w') as f:
                 json.dump(inp, f)
