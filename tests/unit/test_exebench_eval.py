@@ -32,6 +32,18 @@ def test_extract_function_headers_exeb_kr_style_comma_joined_decl():
     assert header == "int add(int a, int b)"
 
 
+def test_extract_function_headers_exeb_ignores_comments():
+    src = "// add (no frame)\nint add(int a, int b) {\n    /* sum */\n    return a + b;\n}"
+    header, new_code = ee.extract_function_headers_exeb(src)
+    assert header == "int add(int a, int b)"
+    assert new_code == " \nint add(int a, int b) {\n     \n    return a + b;\n}"
+
+
+def test_extract_function_headers_exeb_keeps_comment_markers_in_strings():
+    src = 'int f(void) {\n    puts("http://x /* y */");\n    return \'/\';\n}'
+    assert ee.extract_function_headers_exeb(src) == ("int f(void)", src)
+
+
 def test_extract_function_headers_exeb_no_function_returns_false_pair():
     assert ee.extract_function_headers_exeb("no function here at all") == (False, False)
 
