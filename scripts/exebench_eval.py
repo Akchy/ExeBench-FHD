@@ -60,6 +60,8 @@ def _clean_signature(func_header):
 _ARG_LIST_RE = r"(?:[^()]|\((?:[^()]|\([^()]*\))*\))*"
 # GCC linemarkers between ')' and '{'. '[#]' keeps re.VERBOSE from eating it.
 _LINEMARKER_RE = r"(?:\s*[#][^\n]*\n)*"
+# String/char literals (kept) or comments (replaced by a space).
+_COMMENT_RE = re.compile(r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|//[^\n]*|/\*.*?\*/""", re.DOTALL)
 # K&R parameter declarations between ')' and '{', e.g. "f(a, b) int a; char *b; {".
 # Kept in sync with _KR_DECL_LINE_RE.
 _KR_DECL_BLOCK_RE = (
@@ -114,9 +116,10 @@ def _rewrite_kr_header(header, decl_block):
 def extract_function_headers_exeb(code):
     """Find the first function definition in `code`.
 
-    Returns (header, code with const/static stripped from that header), or
-    (False, False) if no header could be extracted.
+    Returns (header, code with comments blanked and const/static stripped
+    from that header), or (False, False) if no header could be extracted.
     """
+    code = _COMMENT_RE.sub(lambda m: m.group(1) or ' ', code)
     pattern = re.compile(
         r"""
         (?P<header>

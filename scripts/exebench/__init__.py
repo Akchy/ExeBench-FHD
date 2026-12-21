@@ -102,6 +102,8 @@ class _DefaultAssembler(_Assembler):
                 stdout, stderr, returncode = _run_command(cmd, timeout=_COMPILE_TIMEOUT)
 
         if returncode != 0 or not os.path.exists(executable_path) or os.path.getsize(executable_path) == 0:
+            with contextlib.suppress(OSError):
+                os.remove(executable_path)
             raise CompileError(stderr or f'g++ exited with code {returncode}')
 
         return Path(executable_path)
@@ -115,6 +117,12 @@ class Exebench_Wrapper:
     def __init__(self, c_deps, func_c_signature, cpp_wrapper, assembler_backend=_DefaultAssembler()):
         self._compiled_exe_path = self._compile_exe_path(c_deps, func_c_signature, cpp_wrapper, assembler_backend)
 
+    def __del__(self):
+        path = getattr(self, '_compiled_exe_path', None)
+        if path is not None:
+            with contextlib.suppress(OSError):
+                os.remove(path)
+
     @staticmethod
     def _compile_exe_path(c_deps, func_c_signature, cpp_wrapper, assembler_backend):
         return _compile_exe_path(c_deps, func_c_signature, cpp_wrapper, assembler_backend)
@@ -123,7 +131,7 @@ class Exebench_Wrapper:
         executable = self._compiled_exe_path
 
         with _get_tmp_path(content=None, suffix='.json') as input_tmp_json_path:
-            output_file = ''.join(input_tmp_json_path.split(".")[:1]) + '-out.json'
+            output_file = os.path.splitext(input_tmp_json_path)[0] + '-out.json'
 
             with open(input_tmp_json_path, 'w') as f:
                 json.dump(inp, f)
